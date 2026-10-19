@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>From Backend Engineer to AI-Native Backend Engineer: What Actually Changes — Olavo Mello</title>
+  <meta name="description" content="The Backend Engineer isn't disappearing: the backend is getting a new kind of client, the AI agent. Contracts, failure modes, behavior validation and guardrails are the new backend engineering.">
+  <link rel="canonical" href="https://olavomello.github.io/articles/backend-to-ai-native/">
+
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="From Backend Engineer to AI-Native Backend Engineer: What Actually Changes — Olavo Mello">
+  <meta property="og:description" content="The Backend Engineer isn't disappearing: the backend is getting a new kind of client, the AI agent. Contracts, failure modes, behavior validation and guardrails are the new backend engineering.">
+  <meta property="og:image" content="https://olavomello.github.io/articles/backend-to-ai-native/illustrations/01-cover.png">
+  <meta property="og:url" content="https://olavomello.github.io/articles/backend-to-ai-native/">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="From Backend Engineer to AI-Native Backend Engineer: What Actually Changes — Olavo Mello">
+  <meta name="twitter:description" content="The Backend Engineer isn't disappearing: the backend is getting a new kind of client, the AI agent. Contracts, failure modes, behavior validation and guardrails are the new backend engineering.">
+  <meta name="twitter:image" content="https://olavomello.github.io/articles/backend-to-ai-native/illustrations/01-cover.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,400&family=Fira+Code:wght@400;500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink-navy: #1F2A37;
+      --soft-mint: #CFE7DF;
+      --light-teal: #E8F3F1;
+      --warm-beige: #F2E9DF;
+      --soft-gray: #E6E6E6;
+      --bg-white: #FFFFFF;
+      --accent-mint: #3B9B85;
+      --font-title: 'Cormorant Garamond', Georgia, serif;
+      --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-code: 'Fira Code', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #F8FAF9;
+      color: var(--ink-navy);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem 1rem;
+    }
+
+    .carousel-wrapper {
+      width: 100%;
+      max-width: 1280px;
+      background: var(--bg-white);
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(31, 42, 55, 0.08), 0 2px 6px rgba(31, 42, 55, 0.04);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--soft-gray);
+    }
+
+    /* Header */
+    .carousel-header {
+      padding: 1rem 2rem;
+      border-bottom: 1px solid var(--light-teal);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-white);
+      gap: 1rem;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      min-width: 0;
+    }
+
+    .back-btn {
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink-navy);
+      background: var(--light-teal);
+      padding: 0.4rem 0.85rem;
+      border-radius: 6px;
+      border: 1px solid var(--soft-mint);
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .back-btn:hover {
+      background: var(--ink-navy);
+      color: var(--bg-white);
+    }
+
+    .brand-title {
+      font-family: var(--font-title);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--ink-navy);
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .slide-counter {
+      font-family: var(--font-body);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink-navy);
+      background: var(--light-teal);
+      padding: 0.35rem 0.85rem;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+
+    /* Viewport & Slides */
+    .carousel-viewport {
+      position: relative;
+      width: 100%;
+      min-height: 600px;
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+
+    .slide {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      transform: translateX(20px);
+      padding: 2.5rem 3rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3rem;
+      align-items: center;
+      background: var(--bg-white);
+      overflow-y: auto;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0);
+    }
+
+    .slide-content {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      z-index: 2;
+    }
+
+    .scene-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--accent-mint);
+      background: var(--light-teal);
+      padding: 0.25rem 0.75rem;
+      border-radius: 4px;
+      width: fit-content;
+    }
+
+    .slide-title {
+      font-family: var(--font-title);
+      font-size: clamp(1.8rem, 3.5vw, 2.5rem);
+      line-height: 1.15;
+      font-weight: 700;
+      color: var(--ink-navy);
+    }
+
+    .slide-subtitle {
+      font-size: clamp(0.95rem, 1.5vw, 1.1rem);
+      color: #4B5563;
+      line-height: 1.5;
+      font-weight: 400;
+    }
+
+    .quote-box {
+      background: var(--light-teal);
+      border-left: 4px solid var(--accent-mint);
+      padding: 1rem 1.25rem;
+      border-radius: 0 8px 8px 0;
+      font-family: var(--font-title);
+      font-size: clamp(1.05rem, 1.8vw, 1.25rem);
+      font-style: italic;
+      color: var(--ink-navy);
+      line-height: 1.4;
+    }
+
+    .bullets-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .bullets-list li {
+      position: relative;
+      padding-left: 1.5rem;
+      font-size: clamp(0.85rem, 1.4vw, 0.95rem);
+      line-height: 1.5;
+      color: var(--ink-navy);
+    }
+
+    .bullets-list li::before {
+      content: '▲';
+      position: absolute;
+      left: 0;
+      top: 2px;
+      font-size: 0.65rem;
+      color: var(--accent-mint);
+    }
+
+    .code-snippet {
+      background: var(--ink-navy);
+      color: var(--soft-mint);
+      padding: 1rem 1.25rem;
+      border-radius: 8px;
+      font-family: var(--font-code);
+      font-size: clamp(0.75rem, 1.3vw, 0.85rem);
+      line-height: 1.6;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Images */
+    .slide-image-container {
+      width: 100%;
+      height: 100%;
+      max-height: 500px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--light-teal);
+      border-radius: 12px;
+      padding: 1rem;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--soft-mint);
+    }
+
+    .slide-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 8px;
+      box-shadow: 0 8px 20px rgba(31, 42, 55, 0.12);
+    }
+
+    /* PDF Internal Action Button */
+    .pdf-action-wrapper {
+      margin-top: 0.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .btn-download-pdf {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--ink-navy);
+      color: var(--bg-white);
+      text-decoration: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 0.75rem 1.4rem;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 12px rgba(31, 42, 55, 0.15);
+    }
+
+    .btn-download-pdf:hover {
+      background: var(--accent-mint);
+      transform: translateY(-2px);
+    }
+
+    /* Footer Controls */
+    .carousel-footer {
+      padding: 1rem 2rem;
+      border-top: 1px solid var(--light-teal);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-white);
+      gap: 1rem;
+    }
+
+    .author-link {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--ink-navy);
+      white-space: nowrap;
+    }
+
+    .linkedin-anchor {
+      color: #0A66C2;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .linkedin-anchor:hover {
+      text-decoration: underline;
+    }
+
+    .nav-buttons {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .btn-nav {
+      background: var(--bg-white);
+      border: 1.5px solid var(--ink-navy);
+      color: var(--ink-navy);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.2rem;
+      transition: all 0.2s ease;
+      touch-action: manipulation;
+    }
+
+    .btn-nav:hover {
+      background: var(--ink-navy);
+      color: var(--bg-white);
+      transform: translateY(-2px);
+    }
+
+    .btn-nav:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .dots-container {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--soft-gray);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .dot.active {
+      background: var(--ink-navy);
+      width: 24px;
+      border-radius: 5px;
+    }
+
+    /* ===================================================
+       RESPONSIVE MEDIA QUERIES (TABLETS & MOBILE PHONES)
+       =================================================== */
+
+    @media (max-width: 1024px) {
+      body {
+        padding: 0.75rem 0.5rem;
+      }
+
+      .carousel-viewport {
+        min-height: auto;
+      }
+
+      .slide {
+        position: relative;
+        top: auto;
+        left: auto;
+        width: 100%;
+        height: auto;
+        display: none;
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+        padding: 1.5rem 1.25rem;
+        transform: none;
+      }
+
+      .slide.active {
+        display: flex;
+        flex-direction: column;
+        transform: none;
+      }
+
+      /* Re-order elements on mobile so image comes after title for natural reading */
+      .slide-content {
+        order: 1;
+      }
+
+      .slide-image-container {
+        order: 2;
+        max-height: 280px;
+        aspect-ratio: 16 / 9;
+      }
+
+      .carousel-header {
+        padding: 0.85rem 1.25rem;
+      }
+
+      .brand-title {
+        display: none; /* Hide long title on small screens to preserve space */
+      }
+
+      .carousel-footer {
+        flex-direction: column-reverse;
+        padding: 1rem 1.25rem;
+        gap: 1.25rem;
+      }
+
+      .author-link {
+        text-align: center;
+        white-space: normal;
+        font-size: 0.8rem;
+      }
+
+      .dots-container {
+        order: 2;
+      }
+
+      .nav-buttons {
+        order: 1;
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .btn-nav {
+        width: 48px;
+        height: 48px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .slide {
+        padding: 1.25rem 1rem;
+        gap: 1.25rem;
+      }
+
+      .slide-image-container {
+        max-height: 220px;
+        padding: 0.5rem;
+      }
+
+      .quote-box {
+        padding: 0.85rem 1rem;
+        font-size: 1.05rem;
+      }
+
+      .code-snippet {
+        font-size: 0.75rem;
+        padding: 0.85rem;
+      }
+    }
+  </style>
+  <style>
+    /* Article #6 has denser copy: give the desktop viewport enough height so slides don't scroll internally */
+    @media (min-width: 1025px) {
+      .carousel-viewport { min-height: 790px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="carousel-wrapper">
+    <!-- Header -->
+    <header class="carousel-header">
+      <div class="header-left">
+        <a href="../" class="back-btn">&#8592; Articles</a>
+        <div class="brand-title">Backend to AI-Native</div>
+      </div>
+      <div class="slide-counter" id="slideCounter">Scene 1 of 8</div>
+    </header>
+
+    <!-- Viewport -->
+    <div class="carousel-viewport" id="viewport">
+      <!-- Scene 01 -->
+      <div class="slide active" data-slide="1">
+        <div class="slide-content">
+          <span class="scene-tag">Scene 01 • Introduction</span>
+          <h1 class="slide-title">From Backend Engineer to AI-Native Backend Engineer</h1>
+          <p class="slide-subtitle">What actually changes when an agent can write the endpoint.</p>
+          <div class="quote-box">
+            "What does "backend" mean when an agent can write the endpoint?"
+          </div>
+          <ul class="bullets-list">
+            <li>The backend is the part of the system users never see: APIs, databases, queues, integrations, and everything that has to keep working at 3 a.m.</li>
+            <li>The value was never the code alone. It was keeping the system's promises.</li>
+            <li>AI is changing what the backend engineer is responsible for.</li>
+          </ul>
+        </div>
+        <div class="slide-image-container">
+          <img src="illustrations/01-cover.png" alt="From Backend Engineer to AI-Native Backend Engineer" class="slide-image">
+        </div>
+      </div>
+
+      <!-- Scene 02 -->
+      <div class="slide" data-slide="2">
+        <div class="slide-content">
+          <span class="scene-tag">Scene 02 • The Role</span>
+          <h1 class="slide-title">The Backend Nobody Sees</h1>
+          <p class="slide-subtitle">Reliability lives in the backend.</p>
+          <div class="quote-box">
+            "That responsibility did not come from writing code faster. It came from understanding consequences."
+          </div>
+          <ul class="bullets-list">
+            <li>A payment that charges twice. An order that disappears. A notification that arrives three hours late.</li>
+            <li>The backend keeps data consistent, enforces limits, and decides what is allowed and what is not.</li>
+            <li>When it fails, users notice, even if they never use the word backend.</li>
+          </ul>
+        </div>
+        <div class="slide-image-container">
+          <img src="illustrations/02-backend-nobody-sees.png" alt="The Backend Nobody Sees" class="slide-image">
+        </div>
+      </div>
+
+      <!-- Scene 03 -->
+      <div class="slide" data-slide="3">
+        <div class="slide-content">
+          <span class="scene-tag">Scene 03 • The Agent</span>
+          <h1 class="slide-title">A New Kind of Client</h1>
+          <p class="slide-subtitle">A person is limited by the interface. An agent is limited only by what the backend allows.</p>
+          <div class="quote-box">
+            "The backend is no longer only serving screens. It is serving actors that make decisions."
+          </div>
+          <ul class="bullets-list">
+            <li>An agent can call your API, read your schema, retry a failed request and try something else when the answer is unexpected.</li>
+            <li>It does not get tired, and it will use every capability you expose, including the ones you forgot you exposed.</li>
+            <li>That changes the role of the backend.</li>
+          </ul>
+        </div>
+        <div class="slide-image-container">
+          <img src="illustrations/03-new-kind-of-client.png" alt="A New Kind of Client" class="slide-image">
+        </div>
+      </div>
+
+      <!-- Scene 04 -->
+      <div class="slide" data-slide="4">
+        <div class="slide-content">
+          <span class="scene-tag">Scene 04 • Shift 1</span>
+          <h1 class="slide-title">Define the Contract</h1>
+          <p class="slide-subtitle">From writing code to defining the contract.</p>
+          <div class="quote-box">
+            "Spec first. Then implementation."
+          </div>
+          <ul class="bullets-list">
+            <li>When an agent can generate a service in minutes, the scarce work is the specification: the schema, the error behavior and the limits.</li>
+            <li>Generated code answers the questions it was asked. It does not know the questions nobody wrote down.</li>
+            <li>The contract becomes the most valuable artifact in the project, and the engineer owns it.</li>
+          </ul>
+        </div>
+        <div class="slide-image-container">
+          <img src="illustrations/04-define-the-contract.png" alt="Define the Contract" class="slide-image">
+        </div>
+      </div>
+
+      <!-- Scene 05 -->
+      <div class="slide" data-slide="5">
+        <div class="slide-content">
+          <span class="scene-tag">Scene 05 • Shift 2</span>
+          <h1 class="slide-title">Failure Modes, Not Just the Happy Path</h1>
+          <p class="slide-subtitle">From the happy path to the failure modes.</p>
+          <div class="quote-box">
+            "If the answer is "it depends on the model," the design is not finished."
+          </div>
+          <ul class="bullets-list">
+            <li>Generated code handles the demo. Production brings timeouts, duplicate messages, partial failures and providers that answer what they should not.</li>
+            <li>Timeouts, retries, idempotency, backoff, dead letters and reconciliation matter more with agents, not less.</li>
+            <li>An aggressive agent against an unprotected service is just a bad client, only faster.</li>
+          </ul>
+        </div>
+        <div class="slide-image-container">
+          <img src="illustrations/05-failure-modes.png" alt="Failure Modes, Not Just the Happy Path" class="slide-image">
+        </div>
+      </div>
+
+      <!-- Scene 06 -->
+      <div class="slide" data-slide="6">
+        <div class="slide-content">
+          <span class="scene-tag">Scene 06 • Shift 3</span>
+          <h1 class="slide-title">Validate Behavior, Not Just Lines</h1>
+          <p class="slide-subtitle">From reading every line to validating behavior.</p>
+          <div class="quote-box">
+            "AI can judge. Deterministic checks prove."
+          </div>
+          <ul class="bullets-list">
+            <li>Reading every line does not scale when agents produce more code than a person can review.</li>
+            <li>Tests against the real world, a gate in CI, contract tests for the API and deterministic checks do scale.</li>
+            <li>Never let the same agent generate, evaluate and approve its own work.</li>
+          </ul>
+        </div>
+        <div class="slide-image-container">
+          <img src="illustrations/06-validate-behavior.png" alt="Validate Behavior, Not Just Lines" class="slide-image">
+        </div>
+      </div>
+
+      <!-- Scene 07 -->
+      <div class="slide" data-slide="7">
+        <div class="slide-content">
+          <span class="scene-tag">Scene 07 • Shift 4</span>
+          <h1 class="slide-title">Own the Guardrails</h1>
+          <p class="slide-subtitle">From owning a service to owning the guardrails.</p>
+          <div class="quote-box">
+            "Do not modify production" is an instruction. Not giving the agent production access is a control."
+          </div>
+          <ul class="bullets-list">
+            <li>Which database can an agent touch? Which credentials does it hold? What needs a human to approve?</li>
+            <li>Permissions, secrets, environments and audit logs were always backend work. Now an actor can use all of them quickly.</li>
+            <li>Make every action traceable, so that someone can reconstruct why.</li>
+          </ul>
+        </div>
+        <div class="slide-image-container">
+          <img src="illustrations/07-own-the-guardrails.png" alt="Own the Guardrails" class="slide-image">
+        </div>
+      </div>
+
+      <!-- Scene 08 -->
+      <div class="slide" data-slide="8">
+        <div class="slide-content">
+          <span class="scene-tag">Scene 08 • Conclusion</span>
+          <h1 class="slide-title">The Backend Engineer Is Not Disappearing</h1>
+          <p class="slide-subtitle">The backend is getting a new kind of client.</p>
+          <div class="quote-box">
+            "An agent needs what every client needs: clear contracts, limits, and someone accountable when it breaks."
+          </div>
+          <ul class="bullets-list">
+            <li>The fundamentals do not go away: data modeling, consistency, latency, security, cost and observability.</li>
+            <li>Experience matters more. It tells you when generated code is subtly wrong, a contract is incomplete or a guardrail is missing.</li>
+            <li>This is the second step in a series on how engineering roles change with AI, after the Full Stack Engineer.</li>
+          </ul>
+          <div class="pdf-action-wrapper">
+            <a href="presentation.pdf" target="_blank" class="btn-download-pdf">
+              📄 Download PDF Presentation
+            </a>
+          </div>
+        </div>
+        <div class="slide-image-container">
+          <img src="illustrations/08-backend-gets-a-new-client.png" alt="The Backend Engineer Is Not Disappearing" class="slide-image">
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Controls -->
+    <footer class="carousel-footer">
+      <div class="author-link">
+        Created by <a href="https://www.linkedin.com/in/olavo-mello/" target="_blank" class="linkedin-anchor">Olavo Mello</a> - <a href="https://www.linkedin.com/in/olavo-mello/" target="_blank" class="linkedin-anchor">linkedin.com/in/olavo-mello/</a>
+      </div>
+
+      <div class="dots-container" id="dotsContainer">
+        <div class="dot active" data-slide="1"></div>
+        <div class="dot" data-slide="2"></div>
+        <div class="dot" data-slide="3"></div>
+        <div class="dot" data-slide="4"></div>
+        <div class="dot" data-slide="5"></div>
+        <div class="dot" data-slide="6"></div>
+        <div class="dot" data-slide="7"></div>
+        <div class="dot" data-slide="8"></div>
+      </div>
+
+      <div class="nav-buttons">
+        <button class="btn-nav" id="prevBtn" disabled aria-label="Previous Slide">&#8592;</button>
+        <button class="btn-nav" id="nextBtn" aria-label="Next Slide">&#8594;</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const slides = document.querySelectorAll('.slide');
+    const dots = document.querySelectorAll('.dot');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const slideCounter = document.getElementById('slideCounter');
+    const viewport = document.getElementById('viewport');
+    let currentSlide = 1;
+    const totalSlides = slides.length;
+
+    function updateCarousel(slideIndex) {
+      slides.forEach(slide => {
+        slide.classList.remove('active');
+        if (parseInt(slide.getAttribute('data-slide')) === slideIndex) {
+          slide.classList.add('active');
+        }
+      });
+
+      dots.forEach(dot => {
+        dot.classList.remove('active');
+        if (parseInt(dot.getAttribute('data-slide')) === slideIndex) {
+          dot.classList.add('active');
+        }
+      });
+
+      slideCounter.textContent = `Scene ${slideIndex} of ${totalSlides}`;
+      prevBtn.disabled = slideIndex === 1;
+      nextBtn.disabled = slideIndex === totalSlides;
+
+      // Scroll slide to top on slide change on mobile
+      const activeSlide = document.querySelector('.slide.active');
+      if (activeSlide) {
+        activeSlide.scrollTop = 0;
+      }
+    }
+
+    prevBtn.addEventListener('click', () => {
+      if (currentSlide > 1) {
+        currentSlide--;
+        updateCarousel(currentSlide);
+      }
+    });
+
+    nextBtn.addEventListener('click', () => {
+      if (currentSlide < totalSlides) {
+        currentSlide++;
+        updateCarousel(currentSlide);
+      }
+    });
+
+    dots.forEach(dot => {
+      dot.addEventListener('click', (e) => {
+        const slideIndex = parseInt(e.target.getAttribute('data-slide'));
+        currentSlide = slideIndex;
+        updateCarousel(currentSlide);
+      });
+    });
+
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' && currentSlide > 1) {
+        currentSlide--;
+        updateCarousel(currentSlide);
+      } else if (e.key === 'ArrowRight' && currentSlide < totalSlides) {
+        currentSlide++;
+        updateCarousel(currentSlide);
+      }
+    });
+
+    // Touch Swipe Gesture Support for Mobile Devices
+    let touchStartX = 0;
+    let touchEndX = 0;
+
+    viewport.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+
+    viewport.addEventListener('touchend', (e) => {
+      touchEndX = e.changedTouches[0].screenX;
+      handleSwipe();
+    }, { passive: true });
+
+    function handleSwipe() {
+      const swipeDistance = touchEndX - touchStartX;
+      const minSwipeDistance = 50; // Minimum px threshold for swipe
+
+      if (swipeDistance < -minSwipeDistance && currentSlide < totalSlides) {
+        // Swiped Left -> Next Slide
+        currentSlide++;
+        updateCarousel(currentSlide);
+      } else if (swipeDistance > minSwipeDistance && currentSlide > 1) {
+        // Swiped Right -> Previous Slide
+        currentSlide--;
+        updateCarousel(currentSlide);
+      }
+    }
+  </script>
+</body>
+</html>
