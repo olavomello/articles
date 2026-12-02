@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>From B2B to B2C: when your architecture meets a new audience — Olavo Mello</title>
+  <meta name="description" content="Expanding from B2B to B2C is also an architectural challenge: protecting the core domain, building trust, designing for unpredictable demand and keeping simplicity as an engineering responsibility.">
+  <link rel="canonical" href="https://olavomello.github.io/articles/b2b-to-b2c/">
+
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="From B2B to B2C: when your architecture meets a new audience — Olavo Mello">
+  <meta property="og:description" content="Expanding from B2B to B2C is also an architectural challenge: protecting the core domain, building trust, designing for unpredictable demand and keeping simplicity as an engineering responsibility.">
+  <meta property="og:image" content="https://olavomello.github.io/articles/b2b-to-b2c/illustrations/01-cover.png">
+  <meta property="og:url" content="https://olavomello.github.io/articles/b2b-to-b2c/">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="From B2B to B2C: when your architecture meets a new audience — Olavo Mello">
+  <meta name="twitter:description" content="Expanding from B2B to B2C is also an architectural challenge: protecting the core domain, building trust, designing for unpredictable demand and keeping simplicity as an engineering responsibility.">
+  <meta name="twitter:image" content="https://olavomello.github.io/articles/b2b-to-b2c/illustrations/01-cover.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,400&family=Fira+Code:wght@400;500&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink-navy: #1F2A37;
+      --soft-mint: #CFE7DF;
+      --light-teal: #E8F3F1;
+      --warm-beige: #F2E9DF;
+      --soft-gray: #E6E6E6;
+      --bg-white: #FFFFFF;
+      --accent-mint: #3B9B85;
+      --font-title: 'Cormorant Garamond', Georgia, serif;
+      --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-code: 'Fira Code', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #F8FAF9;
+      color: var(--ink-navy);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem 1rem;
+    }
+
+    .carousel-wrapper {
+      width: 100%;
+      max-width: 1280px;
+      background: var(--bg-white);
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(31, 42, 55, 0.08), 0 2px 6px rgba(31, 42, 55, 0.04);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--soft-gray);
+    }
+
+    /* Header */
+    .carousel-header {
+      padding: 1rem 2rem;
+      border-bottom: 1px solid var(--light-teal);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-white);
+      gap: 1rem;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      min-width: 0;
+    }
+
+    .back-btn {
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink-navy);
+      background: var(--light-teal);
+      padding: 0.4rem 0.85rem;
+      border-radius: 6px;
+      border: 1px solid var(--soft-mint);
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .back-btn:hover {
+      background: var(--ink-navy);
+      color: var(--bg-white);
+    }
+
+    .brand-title {
+      font-family: var(--font-title);
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--ink-navy);
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .slide-counter {
+      font-family: var(--font-body);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--ink-navy);
+      background: var(--light-teal);
+      padding: 0.35rem 0.85rem;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+
+    /* Viewport & Slides */
+    .carousel-viewport {
+      position: relative;
+      width: 100%;
+      min-height: 600px;
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+
+    .slide {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      transform: translateX(20px);
+      padding: 2.5rem 3rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3rem;
+      align-items: center;
+      background: var(--bg-white);
+      overflow-y: auto;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0);
+    }
+
+    .slide-content {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      z-index: 2;
+    }
+
+    .scene-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: var(--accent-mint);
+      background: var(--light-teal);
+      padding: 0.25rem 0.75rem;
+      border-radius: 4px;
+      width: fit-content;
+    }
+
+    .slide-title {
+      font-family: var(--font-title);
+      font-size: clamp(1.8rem, 3.5vw, 2.5rem);
+      line-height: 1.15;
+      font-weight: 700;
+      color: var(--ink-navy);
+    }
+
+    .slide-subtitle {
+      font-size: clamp(0.95rem, 1.5vw, 1.1rem);
+      color: #4B5563;
+      line-height: 1.5;
+      font-weight: 400;
+    }
+
+    .quote-box {
+      background: var(--light-teal);
+      border-left: 4px solid var(--accent-mint);
+      padding: 1rem 1.25rem;
+      border-radius: 0 8px 8px 0;
+      font-family: var(--font-title);
+      font-size: clamp(1.05rem, 1.8vw, 1.25rem);
+      font-style: italic;
+      color: var(--ink-navy);
+      line-height: 1.4;
+    }
+
+    .bullets-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .bullets-list li {
+      position: relative;
+      padding-left: 1.5rem;
+      font-size: clamp(0.85rem, 1.4vw, 0.95rem);
+      line-height: 1.5;
+      color: var(--ink-navy);
+    }
+
+    .bullets-list li::before {
+      content: '▲';
+      position: absolute;
+      left: 0;
+      top: 2px;
+      font-size: 0.65rem;
+      color: var(--accent-mint);
+    }
+
+    .code-snippet {
+      background: var(--ink-navy);
+      color: var(--soft-mint);
+      padding: 1rem 1.25rem;
+      border-radius: 8px;
+      font-family: var(--font-code);
+      font-size: clamp(0.75rem, 1.3vw, 0.85rem);
+      line-height: 1.6;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Images */
+    .slide-image-container {
+      width: 100%;
+      height: 100%;
+      max-height: 500px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--light-teal);
+      border-radius: 12px;
+      padding: 1rem;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid var(--soft-mint);
+    }
+
+    .slide-image {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 8px;
+      box-shadow: 0 8px 20px rgba(31, 42, 55, 0.12);
+    }
+
+    /* PDF Internal Action Button */
+    .pdf-action-wrapper {
+      margin-top: 0.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .btn-download-pdf {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--ink-navy);
+      color: var(--bg-white);
+      text-decoration: none;
+      font-size: 0.95rem;
+      font-weight: 600;
+      padding: 0.75rem 1.4rem;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 12px rgba(31, 42, 55, 0.15);
+    }
+
+    .btn-download-pdf:hover {
+      background: var(--accent-mint);
+      transform: translateY(-2px);
+    }
+
+    /* Footer Controls */
+    .carousel-footer {
+      padding: 1rem 2rem;
+      border-top: 1px solid var(--light-teal);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-white);
+      gap: 1rem;
+    }
+
+    .author-link {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--ink-navy);
+      white-space: nowrap;
+    }
+
+    .linkedin-anchor {
+      color: #0A66C2;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .linkedin-anchor:hover {
+      text-decoration: underline;
+    }
+
+    .nav-buttons {
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    .btn-nav {
+      background: var(--bg-white);
+      border: 1.5px solid var(--ink-navy);
+      color: var(--ink-navy);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1.2rem;
+      transition: all 0.2s ease;
+      touch-action: manipulation;
+    }
+
+    .btn-nav:hover {
+      background: var(--ink-navy);
+      color: var(--bg-white);
+      transform: translateY(-2px);
+    }
+
+    .btn-nav:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .dots-container {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--soft-gray);
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .dot.active {
+      background: var(--ink-navy);
+      width: 24px;
+      border-radius: 5px;
+    }
+
+    /* ===================================================
+       RESPONSIVE MEDIA QUERIES (TABLETS & MOBILE PHONES)
+       =================================================== */
+
+    @media (max-width: 1024px) {
+      body {
+        padding: 0.75rem 0.5rem;
+      }
+
+      .carousel-viewport {
+        min-height: auto;
+      }
+
+      .slide {
+        position: relative;
+        top: auto;
+        left: auto;
+        width: 100%;
+        height: auto;
+        display: none;
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+        padding: 1.5rem 1.25rem;
+        transform: none;
+      }
+
+      .slide.active {
+        display: flex;
+        flex-direction: column;
+        transform: none;
+      }
+
+      /* Re-order elements on mobile so image comes after title for natural reading */
+      .slide-content {
+        order: 1;
+      }
+
+      .slide-image-container {
+        order: 2;
+        max-height: 280px;
+        aspect-ratio: 16 / 9;
+      }
+
+      .carousel-header {
+        padding: 0.85rem 1.25rem;
+      }
+
+      .brand-title {
+        display: none; /* Hide long title on small screens to preserve space */
+      }
+
+      .carousel-footer {
+        flex-direction: column-reverse;
+        padding: 1rem 1.25rem;
+        gap: 1.25rem;
+      }
+
+      .author-link {
+        text-align: center;
+        white-space: normal;
+        font-size: 0.8rem;
+      }
+
+      .dots-container {
+        order: 2;
+      }
+
+      .nav-buttons {
+        order: 1;
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      .btn-nav {
+        width: 48px;
+        height: 48px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .slide {
+        padding: 1.25rem 1rem;
+        gap: 1.25rem;
+      }
+
+      .slide-image-container {
+        max-height: 220px;
+        padding: 0.5rem;
+      }
+
+      .quote-box {
+        padding: 0.85rem 1rem;
+        font-size: 1.05rem;
+      }
+
+      .code-snippet {
+        font-size: 0.75rem;
+        padding: 0.85rem;
+      }
+    }
+  </style>
+  <style>
+    /* Article #6 has denser copy: give the desktop viewport enough height so slides don't scroll internally */
+    @media (min-width: 1025px) {
+      .carousel-viewport { min-height: 790px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="carousel-wrapper">
+    <!-- Header -->
+    <header class="carousel-header">
+      <div class="header-left">
+        <a href="../" class="back-btn">&#8592; Articles</a>
+        <div class="brand-title">From B2B to B2C</div>
+      </div>
+      <div class="slide-counter" id="slideCounter">Scene 1 of 8</div>
+    </header>
+
+    <!-- Viewport -->
+    <div class="carousel-viewport" id="viewport">
+      <!-- Scene 01 -->
+      <div class="slide active" data-slide="1">
+        <div class="slide-content">
+          <span class="scene-tag">Scene 01 • Introduction</span>
+          <h1 class="slide-title">From B2B to B2C: when your architecture meets a new audience</h1>
+          <p class="slide-subtitle">Why expanding your market is also an architectural challenge.</p>
+          <div class="quote-box">
+            "Is our architecture ready for a different kind of customer?"
+          </div>
+          <ul class="bullets-list">
+            <li>When a company decides to expand from B2B to B2C, the conversation usually starts with market opportunities, customer acquisition, and revenue potential.</li>
+            <li>As a software engineer, I tend to look at it from a different perspective.</li>
+            <li>At Bringfy, expanding our delivery platform to individual consumers brought this question into focus.</li>
+          </ul>
+        </div>
+        <div class="slide-image-container">
+          <img src="illustrations/01-cover.png" alt="From B2B to B2C: when your architecture meets a new audience" class="slide-image">
+        </div>
+      </div>
+
+      <!-- Scene 02 -->
+      <div class="slide" data-slide="2">
+        <div class="slide-content">
+          <span class="scene-tag">Scene 02 • Two Audiences</span>
+          <h1 class="slide-title">Same service, different expectations</h1>
+          <p class="slide-subtitle">The fundamental service remains the same. Something needs to move from point A to point B. But almost everything surrounding that operation changes.</p>
+          <div class="quote-box">
+            "That customer doesn't necessarily understand logistics. And shouldn't have to."
+          </div>
+          <ul class="bullets-list">
+            <li>A business customer typically understands its operational processes. It knows why it needs a delivery, how frequently it requests one, and what information is required.</li>
+            <li>An individual consumer might need to send a package once a month, or even once a year.</li>
+            <li>B2B: recurring transactions, structured onboarding, operational workflows, predictable usage patterns, established commercial relationships, operational efficiency. B2C: occasional transactions, immediate onboarding, intuitive experiences, variable demand, immediate trust, convenience and simplicity.</li>
+            <li>These differences are not limited to the user interface. They influence how we think about authentication, pricing, authorization, payments, scalability, and the entire customer journey.</li>
+          </ul>
+        </div>
+        <div class="slide-image-container">
+          <img src="illustrations/02-same-service-different-expectations.png" alt="Same service, different expectations" class="slide-image">
+        </div>
+      </div>
+
+      <!-- Scene 03 -->
+      <div class="slide" data-slide="3">
+        <div class="slide-content">
+          <span class="scene-tag">Scene 03 • Hidden Assumptions</span>
+          <h1 class="slide-title">A new interface is not a new architecture</h1>
+          <p class="slide-subtitle">The important question is not whether the existing API can support a mobile application.</p>
+          <div class="quote-box">
+            "It is whether the underlying domain can support a different business model without accumulating unnecessary complexity."
+          </div>
+          <ul class="bullets-list">
+            <li>One of the most tempting approaches when expanding into a new market is to build a new application on top of existing APIs.</li>
+            <li>Technically, that might work. Architecturally, it can also expose assumptions that have been embedded in the system for years.</li>
+            <li>If the underlying business logic assumes that every customer belongs to an organization, has an established billing relationship, or operates under predefined commercial conditions, introducing individual consumers becomes more than a frontend challenge.</li>
+          </ul>
+        </div>
+        <div class="slide-image-container">
+          <img src="illustrations/03-new-interface-not-new-architecture.png" alt="A new interface is not a new architecture" class="slide-image">
+        </div>
+      </div>
+
+      <!-- Scene 04 -->
+      <div class="slide" data-slide="4">
+        <div class="slide-content">
+          <span class="scene-tag">Scene 04 • Core Domain</span>
+          <h1 class="slide-title">Protecting the core domain</h1>
+          <p class="slide-subtitle">A delivery should remain a delivery, regardless of who requests it.</p>
+          <div class="quote-box">
+            "The core domain should not need to know whether a request originated from a corporate dashboard or a consumer's smartphone unless that distinction affects an actual business rule."
+          </div>
+          <ul class="bullets-list">
+            <li>The fundamental lifecycle of a delivery: Requested → Assigned → Picked up → In transit → Delivered.</li>
+            <li>Of course, real operations also involve cancellations, failed attempts, exceptions, and other possible states.</li>
+            <li>Customer identity, pricing policies, payment methods, permissions, and communication preferences may differ significantly between B2B and B2C.</li>
+            <li>Separating these concerns helps prevent a common architectural problem: allowing the characteristics of a particular customer segment to become permanent constraints within the core business logic.</li>
+          </ul>
+        </div>
+        <div class="slide-image-container">
+          <img src="illustrations/04-protecting-the-core-domain.png" alt="Protecting the core domain" class="slide-image">
+        </div>
+      </div>
+
+      <!-- Scene 05 -->
+      <div class="slide" data-slide="5">
+        <div class="slide-content">
+          <span class="scene-tag">Scene 05 • Trust</span>
+          <h1 class="slide-title">The architecture of trust</h1>
+          <p class="slide-subtitle">In B2B, trust is often established before the first transaction. In B2C, trust must be established within seconds.</p>
+          <div class="quote-box">
+            "Trust is not just a design feature. It is an outcome of engineering decisions."
+          </div>
+          <ul class="bullets-list">
+            <li>Can I see the price before requesting a delivery? Can I track my package? Do I know what is happening after the courier collects it? What happens if something goes wrong?</li>
+            <li>Transparent pricing requires consistent calculations. Tracking requires reliable location data. Notifications require accurate delivery states.</li>
+            <li>Payment processing requires careful handling of failures and duplicate transactions.</li>
+          </ul>
+        </div>
+        <div class="slide-image-container">
+          <img src="illustrations/05-the-architecture-of-trust.png" alt="The architecture of trust" class="slide-image">
+        </div>
+      </div>
+
+      <!-- Scene 06 -->
+      <div class="slide" data-slide="6">
+        <div class="slide-content">
+          <span class="scene-tag">Scene 06 • Demand</span>
+          <h1 class="slide-title">Designing for a less predictable workload</h1>
+          <p class="slide-subtitle">Scaling infrastructure does not automatically scale operational capacity.</p>
+          <div class="quote-box">
+            "A successful API response is not necessarily a successful delivery."
+          </div>
+          <ul class="bullets-list">
+            <li>Business customers can often provide relatively predictable usage patterns. Marketing campaigns, holidays, weekends, weather conditions, and unexpected events can introduce significant variations in consumer demand.</li>
+            <li>An application might be capable of processing thousands of delivery requests while the physical operation has only a limited number of available couriers.</li>
+            <li>Availability, geographic coverage, pricing, and operational capacity must work together.</li>
+          </ul>
+        </div>
+        <div class="slide-image-container">
+          <img src="illustrations/06-less-predictable-workload.png" alt="Designing for a less predictable workload" class="slide-image">
+        </div>
+      </div>
+
+      <!-- Scene 07 -->
+      <div class="slide" data-slide="7">
+        <div class="slide-content">
+          <span class="scene-tag">Scene 07 • Simplicity</span>
+          <h1 class="slide-title">Simplicity is an architectural responsibility</h1>
+          <p class="slide-subtitle">Request a delivery, receive an instant quote, and track it in real time.</p>
+          <div class="quote-box">
+            "Good architecture doesn't necessarily eliminate complexity. It prevents that complexity from becoming the customer's problem."
+          </div>
+          <ul class="bullets-list">
+            <li>With the Bringfy App, our objective is to make delivery accessible directly from a smartphone, without requiring a business account.</li>
+            <li>From an engineering perspective, simplicity requires making deliberate decisions about where complexity belongs.</li>
+            <li>The consumer should not need to understand how delivery states are managed, how pricing is calculated, or how information moves between different parts of a platform. Those responsibilities belong to the system.</li>
+          </ul>
+        </div>
+        <div class="slide-image-container">
+          <img src="illustrations/07-simplicity-is-a-responsibility.png" alt="Simplicity is an architectural responsibility" class="slide-image">
+        </div>
+      </div>
+
+      <!-- Scene 08 -->
+      <div class="slide" data-slide="8">
+        <div class="slide-content">
+          <span class="scene-tag">Scene 08 • Conclusion</span>
+          <h1 class="slide-title">Architecture as a business enabler</h1>
+          <p class="slide-subtitle">Moving from B2B to B2C challenges existing assumptions, exposes unnecessary dependencies, and forces us to reconsider decisions that once made perfect sense.</p>
+          <div class="quote-box">
+            "New audience. Same mission. A new perspective on architecture."
+          </div>
+          <ul class="bullets-list">
+            <li>A well designed system should allow a company to evolve without making every new opportunity dependent on a complete rewrite.</li>
+            <li>The goal is not to anticipate every possible business model. It is to build systems that can evolve when new opportunities emerge.</li>
+            <li>The value of an architecture is not only measured by how well it supports the business today, but also by how much freedom it gives the business to become something different tomorrow.</li>
+            <li>Bringfy. Make delivery simple.</li>
+          </ul>
+          <div class="pdf-action-wrapper">
+            <a href="presentation.pdf" target="_blank" class="btn-download-pdf">
+              📄 Download PDF Presentation
+            </a>
+          </div>
+        </div>
+        <div class="slide-image-container">
+          <img src="illustrations/08-architecture-as-a-business-enabler.png" alt="Architecture as a business enabler" class="slide-image">
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Controls -->
+    <footer class="carousel-footer">
+      <div class="author-link">
+        Created by <a href="https://www.linkedin.com/in/olavo-mello/" target="_blank" class="linkedin-anchor">Olavo Mello</a> - <a href="https://www.linkedin.com/in/olavo-mello/" target="_blank" class="linkedin-anchor">linkedin.com/in/olavo-mello/</a>
+      </div>
+
+      <div class="dots-container" id="dotsContainer">
+        <div class="dot active" data-slide="1"></div>
+        <div class="dot" data-slide="2"></div>
+        <div class="dot" data-slide="3"></div>
+        <div class="dot" data-slide="4"></div>
+        <div class="dot" data-slide="5"></div>
+        <div class="dot" data-slide="6"></div>
+        <div class="dot" data-slide="7"></div>
+        <div class="dot" data-slide="8"></div>
+      </div>
+
+      <div class="nav-buttons">
+        <button class="btn-nav" id="prevBtn" disabled aria-label="Previous Slide">&#8592;</button>
+        <button class="btn-nav" id="nextBtn" aria-label="Next Slide">&#8594;</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const slides = document.querySelectorAll('.slide');
+    const dots = document.querySelectorAll('.dot');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const slideCounter = document.getElementById('slideCounter');
+    const viewport = document.getElementById('viewport');
+    let currentSlide = 1;
+    const totalSlides = slides.length;
+
+    function updateCarousel(slideIndex) {
+      slides.forEach(slide => {
+        slide.classList.remove('active');
+        if (parseInt(slide.getAttribute('data-slide')) === slideIndex) {
+          slide.classList.add('active');
+        }
+      });
+
+      dots.forEach(dot => {
+        dot.classList.remove('active');
+        if (parseInt(dot.getAttribute('data-slide')) === slideIndex) {
+          dot.classList.add('active');
+        }
+      });
+
+      slideCounter.textContent = `Scene ${slideIndex} of ${totalSlides}`;
+      prevBtn.disabled = slideIndex === 1;
+      nextBtn.disabled = slideIndex === totalSlides;
+
+      // Scroll slide to top on slide change on mobile
+      const activeSlide = document.querySelector('.slide.active');
+      if (activeSlide) {
+        activeSlide.scrollTop = 0;
+      }
+    }
+
+    prevBtn.addEventListener('click', () => {
+      if (currentSlide > 1) {
+        currentSlide--;
+        updateCarousel(currentSlide);
+      }
+    });
+
+    nextBtn.addEventListener('click', () => {
+      if (currentSlide < totalSlides) {
+        currentSlide++;
+        updateCarousel(currentSlide);
+      }
+    });
+
+    dots.forEach(dot => {
+      dot.addEventListener('click', (e) => {
+        const slideIndex = parseInt(e.target.getAttribute('data-slide'));
+        currentSlide = slideIndex;
+        updateCarousel(currentSlide);
+      });
+    });
+
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' && currentSlide > 1) {
+        currentSlide--;
+        updateCarousel(currentSlide);
+      } else if (e.key === 'ArrowRight' && currentSlide < totalSlides) {
+        currentSlide++;
+        updateCarousel(currentSlide);
+      }
+    });
+
+    // Touch Swipe Gesture Support for Mobile Devices
+    let touchStartX = 0;
+    let touchEndX = 0;
+
+    viewport.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+    }, { passive: true });
+
+    viewport.addEventListener('touchend', (e) => {
+      touchEndX = e.changedTouches[0].screenX;
+      handleSwipe();
+    }, { passive: true });
+
+    function handleSwipe() {
+      const swipeDistance = touchEndX - touchStartX;
+      const minSwipeDistance = 50; // Minimum px threshold for swipe
+
+      if (swipeDistance < -minSwipeDistance && currentSlide < totalSlides) {
+        // Swiped Left -> Next Slide
+        currentSlide++;
+        updateCarousel(currentSlide);
+      } else if (swipeDistance > minSwipeDistance && currentSlide > 1) {
+        // Swiped Right -> Previous Slide
+        currentSlide--;
+        updateCarousel(currentSlide);
+      }
+    }
+  </script>
+</body>
+</html>

@@ -16,6 +16,7 @@ Personal technical articles portfolio by **Olavo Mello** ([linkedin.com/in/olavo
 6. [AIS - AI as a System: The Architecture Behind AI Driven Software Development](https://olavomello.github.io/articles/ai-as-a-system/)
 7. [From Backend Engineer to AI-Native Backend Engineer: What Actually Changes](https://olavomello.github.io/articles/backend-to-ai-native/)
 8. [From Tech Lead to AI-Native Tech Lead](https://olavomello.github.io/articles/tech-lead-to-ai-native/)
+10. [From B2B to B2C: when your architecture meets a new audience](https://olavomello.github.io/articles/b2b-to-b2c/)
 
 ---
 
